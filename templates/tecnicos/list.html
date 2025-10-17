@@ -1,6 +1,6 @@
 {% extends 'base.html' %}
 
-{% block title %}Técnicos - Sistema ERP{% endblock %}
+{% block title %}Colaboradores - Sistema ERP{% endblock %}
 
 {% block content %}
 <div class="container-fluid">
@@ -8,11 +8,11 @@
         <div class="col-12">
             <div class="d-flex justify-content-between align-items-center">
                 <div>
-                    <h1 class="h3 mb-0">Gestión de Técnicos</h1>
-                    <p class="text-muted mb-0">Administra toda la información del personal técnico en un solo lugar</p>
+                    <h1 class="h3 mb-0">Gestión de Colaboradores</h1>
+                    <p class="text-muted mb-0">Administra toda la información del personal en un solo lugar</p>
                 </div>
                 <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#nuevoTecnicoModal">
-                    <i class="bi bi-person-plus me-2"></i> Nuevo Técnico
+                    <i class="bi bi-person-plus me-2"></i> Nuevo Colaborador
                 </button>
             </div>
         </div>
@@ -24,69 +24,109 @@
             <div class="container-fluid">
                 <div class="container-fluid">
                     <div class="row g-0" style="min-height: 70vh;">
-                        <!-- Panel izquierdo: Lista de Técnicos -->
+                        <!-- Panel izquierdo: Lista de Colaboradores -->
                         <div class="col-md-4 border-end">
                             <div class="p-3">
                                 <div class="d-flex justify-content-between align-items-center mb-3">
-                                    <h6 class="mb-0 fw-bold">Lista de Técnicos</h6>
+                                    <h6 class="mb-0 fw-bold">Lista de Colaboradores</h6>
                                     <button type="button" class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#nuevoTecnicoModal">
                                         <i class="bi bi-plus-lg"></i> Nuevo
                                     </button>
                                 </div>
                                 
-                                <div class="mb-3">
-                                    <div class="input-group">
+                                <form method="get" class="mb-3" id="filtrosForm">
+                                    <div class="input-group mb-3">
                                         <span class="input-group-text bg-white border-end-0">
                                             <i class="bi bi-search text-muted"></i>
                                         </span>
-                                        <input type="text" class="form-control border-start-0" placeholder="Buscar técnico...">
+                                        <input type="text" name="search" class="form-control border-start-0" placeholder="Buscar colaborador..." value="{{ search }}" onkeypress="if(event.keyCode === 13) { event.preventDefault(); this.form.submit(); }">
+                                        {% if search %}
+                                        <a href="?" class="btn btn-outline-secondary" type="button">
+                                            <i class="bi bi-x"></i>
+                                        </a>
+                                        {% endif %}
                                     </div>
-                                </div>
-                                
-                                <div class="row g-2 mb-3">
-                                    <div class="col">
-                                        <select class="form-select form-select-sm">
-                                            <option>Todos los departamentos</option>
-                                            <option>Operaciones</option>
-                                            <option>Soporte Técnico</option>
-                                            <option>Desarrollo</option>
-                                        </select>
+                                    
+                                    <div class="row g-2 mb-3">
+                                        <div class="col">
+                                            <select name="departamento" class="form-select form-select-sm">
+                                                <option value="">Todos los departamentos</option>
+                                                {% for value, label in departamentos %}
+                                                <option value="{{ value }}" {% if departamento_selected == value %}selected{% endif %}>
+                                                    {{ label }}
+                                                </option>
+                                                {% endfor %}
+                                            </select>
+                                        </div>
+                                        <div class="col">
+                                            <select name="estado" class="form-select form-select-sm">
+                                                <option value="">Todos los estados</option>
+                                                {% for estado_value, estado_label in estados %}
+                                                <option value="{{ estado_value }}" {% if estado_selected == estado_value %}selected{% endif %}>
+                                                    {{ estado_label }}
+                                                </option>
+                                                {% endfor %}
+                                            </select>
+                                        </div>
                                     </div>
-                                    <div class="col">
-                                        <select class="form-select form-select-sm">
-                                            <option>Todos los estados</option>
-                                            <option>Activo</option>
-                                            <option>Vacaciones</option>
-                                            <option>Inactivo</option>
-                                        </select>
+                                    
+                                    <div class="d-flex justify-content-between">
+                                        <button type="submit" class="btn btn-primary btn-sm">
+                                            <i class="bi bi-funnel"></i> Aplicar filtros
+                                        </button>
+                                        {% if search or estado_selected or departamento_selected %}
+                                        <a href="?" class="btn btn-outline-secondary btn-sm">
+                                            <i class="bi bi-x-circle"></i> Limpiar filtros
+                                        </a>
+                                        {% endif %}
                                     </div>
-                                </div>
+                                </form>
                                 
                                 <div class="list-group list-group-flush" style="max-height: 60vh; overflow-y: auto;">
                                     <!-- Lista de técnicos dinámica -->
                                     {% for tecnico in tecnicos %}
-                                    <a href="#" class="list-group-item list-group-item-action border-0 py-3 tecnico-item" 
+                                    <a href="#" class="list-group-item list-group-item-action border-0 py-2 tecnico-item" 
                                        data-tecnico-id="{{ tecnico.id }}"
                                        onclick="cargarDetalleTecnico(event, '{{ tecnico.id }}')">
                                         <div class="d-flex align-items-center">
-                                            <div class="position-relative me-3">
-                                                <img src="https://ui-avatars.com/api/?name={{ tecnico.first_name|urlencode }}+{{ tecnico.last_name|urlencode }}&background=2563eb&color=fff" 
-                                                     class="rounded-circle" width="40" height="40" alt="{{ tecnico.get_full_name }}">
+                                            <div class="position-relative me-3 flex-shrink-0">
+                                                {% if tecnico.foto %}
+                                                    <img src="{{ tecnico.foto.url }}" 
+                                                         class="rounded-circle object-fit-cover" 
+                                                         width="45" 
+                                                         height="45" 
+                                                         alt="{{ tecnico.get_full_name }}"
+                                                         style="object-fit: cover;">
+                                                {% else %}
+                                                    {% with full_name=tecnico.usuario.get_full_name|default:tecnico.usuario.username %}
+                                                    <img src="https://ui-avatars.com/api/?name={{ full_name|urlencode }}&background=2563eb&color=fff" 
+                                                         class="rounded-circle" 
+                                                         width="45" 
+                                                         height="45" 
+                                                         alt="{{ full_name }}">
+                                                    {% endwith %}
+                                                {% endif %}
                                                 <span class="position-absolute bottom-0 end-0 bg-{% if tecnico.estado == 'activo' %}success{% elif tecnico.estado == 'vacaciones' %}warning{% else %}secondary{% endif %} rounded-circle p-1 border border-2 border-white"></span>
                                             </div>
                                             <div class="flex-grow-1">
-                                                <h6 class="mb-0">{{ tecnico.get_full_name }}</h6>
-                                                <small class="text-muted">{{ tecnico.cargo|default:"Técnico" }}</small>
+                                                <div class="d-flex flex-column">
+                                                    <div class="d-flex flex-column">
+                                                    <h6 class="mb-0 fw-semibold">{{ tecnico.usuario.get_full_name|default:tecnico.usuario.username }}</h6>
+                                                    <div class="d-flex align-items-center">
+                                                        <small class="text-muted me-2">{{ tecnico.puesto|default:'Sin puesto' }}</small>
+                                                        <span class="badge bg-{% if tecnico.estado == 'activo' %}success{% elif tecnico.estado == 'vacaciones' %}warning{% else %}secondary{% endif %} bg-opacity-10 text-{% if tecnico.estado == 'activo' %}success{% elif tecnico.estado == 'vacaciones' %}warning{% else %}secondary{% endif %} text-uppercase" style="font-size: 0.65rem; padding: 0.2rem 0.4rem;">
+                                                            {{ tecnico.get_estado_display|default:"INACTIVO" }}
+                                                        </span>
+                                                    </div>
+                                                    </div>
+                                                </div>
                                             </div>
-                                            <span class="badge bg-{% if tecnico.estado == 'activo' %}success{% elif tecnico.estado == 'vacaciones' %}warning{% else %}secondary{% endif %} bg-opacity-10 text-{% if tecnico.estado == 'activo' %}success{% elif tecnico.estado == 'vacaciones' %}warning{% else %}secondary{% endif %}">
-                                                {{ tecnico.get_estado_display|default:"Inactivo" }}
-                                            </span>
                                         </div>
                                     </a>
                                     {% empty %}
                                     <div class="text-center py-4">
                                         <i class="bi bi-people fs-1 text-muted"></i>
-                                        <p class="text-muted mt-2">No hay técnicos registrados</p>
+                                        <p class="text-muted mt-2">No hay colaboradores registrados</p>
                                     </div>
                                     {% endfor %}
                                 </div>
@@ -98,8 +138,8 @@
                             <div id="detalle-tecnico" class="p-4">
                                 <div class="text-center py-5">
                                     <i class="bi bi-person-lines-fill fs-1 text-muted"></i>
-                                    <h5 class="mt-3">Selecciona un técnico</h5>
-                                    <p class="text-muted">Haz clic en un técnico de la lista para ver sus detalles</p>
+                                    <h5 class="mt-3">Selecciona un colaborador</h5>
+                                    <p class="text-muted">Haz clic en un Colaborador de la lista para ver sus detalles</p>
                                 </div>
                             </div>
                         </div>
@@ -250,27 +290,6 @@
                                 </div>
                             </div>
 
-                            <div class="mb-3">
-                                <label class="form-label">Especialidades</label>
-                                <div class="row">
-                                    <div class="col-md-4 mb-2">
-                                        <div class="form-check">
-                                            <input type="checkbox" name="especialidades" value="1" class="form-check-input" id="id_especialidades_0" style="pointer-events: auto !important; z-index: 10004 !important; position: relative !important;">
-                                            <label class="form-check-label" for="id_especialidades_0">
-                                                Electricidad
-                                            </label>
-                                        </div>
-                                    </div>
-                                    <div class="col-md-4 mb-2">
-                                        <div class="form-check">
-                                            <input type="checkbox" name="especialidades" value="2" class="form-check-input" id="id_especialidades_1" style="pointer-events: auto !important; z-index: 10004 !important; position: relative !important;">
-                                            <label class="form-check-label" for="id_especialidades_1">
-                                                Redes
-                                            </label>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
                         </div>
                     </div>
 
@@ -348,7 +367,22 @@
 </div>
 
     <style>
-        /* Estilos específicos para el gestor de técnicos */
+        /* Estilos específicos para el gestor de colaboradores */
+        /* Estilos para mantener el color del texto del colaborador */
+        .tecnico-item {
+            color: inherit;
+            text-decoration: none;
+        }
+        
+        .tecnico-item:hover, .tecnico-item:focus, .tecnico-item.active {
+            color: inherit;
+            background-color: #f8f9fa;
+        }
+        
+        .tecnico-item h6 {
+            color: #212529;
+        }
+        
         .card {
             border: none;
             border-radius: 15px;
